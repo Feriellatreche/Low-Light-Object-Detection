@@ -1,0 +1,862 @@
+
+\documentclass[conference]{IEEEtran}
+
+%================================================
+% Packages
+%================================================
+\usepackage{cite}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{url}
+\usepackage{balance}
+\usepackage{stfloats}
+\usepackage{pgfplotstable}
+\usepackage{pgfplots}
+
+\pgfplotsset{compat=1.18}
+
+%================================================
+% File paths
+%================================================
+\graphicspath{{figures/}}
+
+%================================================
+% CSV table configuration
+%================================================
+\pgfplotstableset{
+    col sep=comma,
+    string type,
+    trim cells=true,
+    every head row/.style={
+        before row=\toprule,
+        after row=\midrule,
+    },
+    every last row/.style={
+        after row=\bottomrule,
+    },
+}
+
+% Command to import CSV files directly
+\newcommand{\ImportCSVTable}[3]{%
+\begin{table*}[!t]
+\centering
+\caption{#2}
+\label{#3}
+\resizebox{\textwidth}{!}{%
+\pgfplotstabletypeset[
+    col sep=comma,
+    string type,
+    trim cells=true,
+    every head row/.style={
+        before row=\toprule,
+        after row=\midrule,
+    },
+    every last row/.style={
+        after row=\bottomrule,
+    },
+]{#1}%
+}
+\end{table*}
+}
+
+%================================================
+% Document
+%================================================
+\begin{document}
+
+\title{Task-Aware Low-Light Image Enhancement for Robust Object Detection}
+
+\author{
+\IEEEauthorblockN{Latreche Feriel}
+\IEEEauthorblockA{
+Artificial Intelligence and Data Science\\
+Group 1\\
+University of El Oued, Algeria
+}
+}
+
+\maketitle
+
+%================================================
+% Abstract
+%================================================
+\begin{abstract}
+Low-light conditions can reduce image visibility and negatively
+affect object detection performance. Although image enhancement
+methods aim to improve visual quality, increased brightness does
+not necessarily lead to better detection accuracy. This study
+investigates the effect of two enhancement approaches on
+low-light object detection: fixed Gamma correction and
+Zero-DCE++, compared with original images. Experiments are
+conducted on the ExDark dataset, which contains 7,363 images
+from 12 object categories. The same YOLO26s detector is used
+to evaluate all three input conditions.
+
+The evaluation considers precision, recall, mean Average
+Precision at an Intersection over Union (IoU) threshold of 0.5,
+and mean Average Precision averaged over IoU thresholds from
+0.5 to 0.95. The overall test results show that the original
+images achieve the highest recall (0.6965), mAP@0.5 (0.7737),
+and mAP@0.5:0.95 (0.5171), whereas fixed Gamma correction
+obtains the highest precision (0.7900). Zero-DCE++ produces
+competitive results, with an mAP@0.5 of 0.7700.
+
+A further analysis across low-, medium-, and high-brightness
+groups reveals that the relative performance of the methods
+varies with illumination. These findings demonstrate that
+visual enhancement does not automatically improve downstream
+object detection and emphasize the importance of task-oriented
+evaluation.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Low-light image enhancement, object detection, Gamma
+correction, Zero-DCE++, YOLO26s, ExDark dataset,
+task-oriented evaluation.
+\end{IEEEkeywords}
+
+%================================================
+% 1. Introduction
+%================================================
+\section{Introduction}
+
+Object detection is an important computer vision task that
+aims to identify and localize objects in images. Deep
+learning-based detectors have achieved strong performance
+in many applications, including surveillance, transportation,
+and intelligent systems. However, their performance may
+decrease when images are captured under challenging
+illumination conditions.
+
+Low-light images often suffer from insufficient brightness,
+reduced contrast, and loss of visual details. These limitations
+make objects more difficult to distinguish from their
+backgrounds and may affect the visual features used by
+detection models. Therefore, detecting objects under
+low-light conditions remains a challenging problem.
+
+Several approaches have been proposed to improve images
+captured under poor illumination. Traditional methods,
+such as Gamma correction, modify pixel intensities using
+a mathematical transformation. These methods are simple
+and computationally inexpensive. In contrast, deep
+learning-based approaches learn enhancement functions
+from image data. Zero-DCE++ is a zero-reference enhancement
+method that estimates pixel-wise curves to improve
+low-light images without requiring paired normal-light
+reference images \cite{li2021zerodcepp}.
+
+Nevertheless, an improvement in visual appearance does
+not necessarily imply an improvement in object detection.
+An enhancement method may increase brightness while
+also modifying local contrast, texture, or object boundaries.
+Such changes may influence the detector positively
+or negatively.
+
+The main research question addressed in this study is:
+
+\textit{To what extent do fixed Gamma correction and
+Zero-DCE++ enhancement affect object detection performance
+compared with original low-light images?}
+
+To answer this question, three input conditions are evaluated
+using the same YOLO26s detector: original images, fixed
+Gamma correction with $\gamma=0.7$, and Zero-DCE++
+enhanced images.
+
+The main contributions of this study are:
+
+\begin{itemize}
+    \item A controlled comparison of original low-light
+    images, fixed Gamma correction, and Zero-DCE++.
+
+    \item An evaluation using the same YOLO26s detector
+    and test protocol across the three input conditions.
+
+    \item A brightness-based analysis to investigate
+    whether enhancement methods behave differently
+    under low, medium, and high illumination.
+
+    \item A category-level analysis to examine the
+    effect of enhancement on different object classes.
+
+    \item An additional validation experiment to
+    investigate the sensitivity of Gamma correction
+    to different enhancement strengths.
+\end{itemize}
+
+The remainder of this paper is organized as follows.
+Section II reviews related work. Section III describes
+the dataset and methodology. Section IV presents the
+experimental setup. Section V discusses the results.
+Finally, Section VI concludes the paper.
+
+%================================================
+% 2. Related Work
+%================================================
+\section{Related Work}
+
+\subsection{Low-Light Image Datasets}
+
+The Exclusively Dark (ExDark) dataset was introduced
+to support research on images captured under different
+low-light conditions. It contains 7,363 images covering
+12 object categories and provides annotations for
+object detection \cite{loh2019exdark}. Its images
+represent challenging illumination conditions and
+make the dataset suitable for evaluating detection
+systems in low-light environments.
+
+\subsection{Traditional Low-Light Enhancement}
+
+Traditional enhancement methods aim to improve image
+visibility by modifying pixel intensities. Gamma
+correction is a nonlinear transformation that adjusts
+image brightness according to a selected parameter.
+It is simple to implement and does not require a
+training stage.
+
+However, a fixed Gamma value applies the same
+transformation to every image, regardless of its
+individual illumination characteristics. Consequently,
+the same parameter may not be equally suitable
+for all images.
+
+Retinex-based approaches provide another direction
+for low-light enhancement. Deep Retinex decomposition
+separates an image into illumination and reflectance
+components, allowing illumination to be adjusted
+while preserving image structure \cite{wei2018retinex}.
+
+\subsection{Deep Learning-Based Enhancement}
+
+Deep learning has introduced several approaches
+to low-light image enhancement. EnlightenGAN uses
+an illumination-aware generative adversarial framework
+to enhance images without paired supervision
+\cite{jiang2021enlightengan}. Normalizing-flow-based
+methods have also been investigated for modeling
+low-light image distributions \cite{wang2022llflow}.
+
+Zero-DCE estimates image-specific enhancement curves
+using a zero-reference learning strategy. It does
+not require paired low-light and normal-light images
+\cite{guo2020zerodce}. Zero-DCE++ extends this
+approach with a lightweight architecture designed
+to reduce computational complexity while retaining
+enhancement capability \cite{li2021zerodcepp}.
+
+\subsection{Research Gap}
+
+Many low-light enhancement methods are evaluated
+mainly in terms of image quality or visual appearance.
+However, an enhanced image that appears brighter
+does not necessarily provide more useful features
+for object detection.
+
+This study addresses this issue through a
+task-oriented comparison of a traditional
+intensity transformation and a deep learning-based
+enhancement method. By maintaining the same
+detection architecture, the experiments focus
+on the relationship between input enhancement
+and downstream detection performance.
+
+%================================================
+% 3. Dataset and Methodology
+%================================================
+\section{Dataset and Methodology}
+
+\subsection{Dataset Description}
+
+The experiments use the ExDark dataset, which
+contains 7,363 low-light images distributed across
+12 object categories \cite{loh2019exdark}.
+
+The dataset is divided into training, validation,
+and testing subsets, containing 5,154, 1,480,
+and 729 images, respectively.
+
+All three input conditions use the same dataset
+partition and corresponding object annotations.
+This allows the comparison to focus on the
+effect of image enhancement.
+
+\subsection{Experimental Framework}
+
+The experimental framework consists of three
+input conditions followed by the same object
+detection model.
+
+First, the original images are used without
+additional enhancement. Second, fixed Gamma
+correction is applied with a value of 0.7.
+Third, the images are enhanced using Zero-DCE++.
+
+The resulting images are evaluated using the
+same YOLO26s detector. The evaluation procedure
+uses the same test split and detection metrics
+for all three conditions.
+
+\subsection{Original Images}
+
+The original condition uses the low-light images
+without additional enhancement. It serves as
+the baseline for measuring the effect of the
+two enhancement methods.
+
+\subsection{Fixed Gamma Correction}
+
+Gamma correction is a nonlinear intensity
+transformation defined as:
+
+\begin{equation}
+I_{\mathrm{enhanced}}(x,y)
+=
+I_{\mathrm{input}}(x,y)^{\gamma},
+\label{eq:gamma}
+\end{equation}
+
+where $I_{\mathrm{input}}$ is the normalized
+input image, $I_{\mathrm{enhanced}}$ is the
+enhanced image, and $\gamma$ is the Gamma
+parameter.
+
+In the main comparison, a fixed value of
+$\gamma=0.7$ is used. Since the input intensities
+are normalized to the range $[0,1]$, this
+transformation increases the brightness of
+darker pixels.
+
+\subsection{Zero-DCE++ Enhancement}
+
+Zero-DCE++ is a deep learning-based low-light
+image enhancement method that estimates
+pixel-wise enhancement curves. Its zero-reference
+learning strategy does not require paired
+low-light and normal-light training images
+\cite{li2021zerodcepp}.
+
+In this study, the pretrained Zero-DCE++ model
+is used to enhance the ExDark images before
+object detection. The enhanced images are then
+evaluated using the same YOLO26s detector.
+
+The enhancement procedure preserves the
+spatial correspondence between images and
+their object annotations. Any padding required
+during processing is handled so that the
+original image dimensions are restored.
+
+\subsection{Object Detection Model}
+
+YOLO26s is used as the object detector in all
+three experimental conditions. The same
+detector architecture is maintained to isolate
+the effect of image enhancement from changes
+in the detection model.
+
+The detector predicts object bounding boxes
+and class labels. These predictions are
+compared with the ground-truth annotations
+to calculate the evaluation metrics.
+
+\subsection{Brightness-Based Evaluation}
+
+The test images are divided into three
+brightness groups: low, medium, and high.
+
+The brightness grouping is based on the
+original test images. Therefore, each image
+retains the same brightness-group assignment
+when evaluated under Original, Fixed Gamma,
+and Zero-DCE++ conditions.
+
+The groups contain 298 low-brightness images,
+317 medium-brightness images, and 114
+high-brightness images, representing all
+729 test images.
+
+This stratification allows the evaluation
+to investigate whether the effect of
+enhancement depends on the original
+illumination level.
+
+%================================================
+% 4. Experimental Setup
+%================================================
+\section{Experimental Setup}
+
+\subsection{Implementation Environment}
+
+The experiments are implemented using Python
+and the Ultralytics framework in Google Colab.
+The detection model is YOLO26s, and the
+enhancement conditions are evaluated using
+the same test partition.
+
+The experiments use an NVIDIA Tesla T4 GPU.
+The same detection architecture and evaluation
+metrics are maintained for the three input
+conditions.
+
+\subsection{Evaluation Metrics}
+
+The detection performance is evaluated using
+precision, recall, and mean Average Precision.
+
+Precision measures the proportion of correct
+positive predictions among all positive
+predictions:
+
+\begin{equation}
+P=\frac{TP}{TP+FP},
+\end{equation}
+
+where $TP$ represents true positives and
+$FP$ represents false positives.
+
+Recall measures the proportion of ground-truth
+objects that are correctly detected:
+
+\begin{equation}
+R=\frac{TP}{TP+FN},
+\end{equation}
+
+where $FN$ represents false negatives.
+
+Average Precision (AP) summarizes the
+precision-recall relationship for one
+object category. Mean Average Precision
+is calculated as:
+
+\begin{equation}
+mAP=\frac{1}{C}\sum_{c=1}^{C}AP_c,
+\end{equation}
+
+where $C$ is the number of object categories.
+
+Two mAP measures are considered. The first
+is $mAP@0.5$, calculated at an Intersection
+over Union (IoU) threshold of 0.5. The
+second is $mAP@0.5:0.95$, averaged over
+IoU thresholds ranging from 0.5 to 0.95.
+
+%================================================
+% 5. Results and Discussion
+%================================================
+\section{Results and Discussion}
+
+%------------------------------------------------
+% 5.1 Overall comparison
+%------------------------------------------------
+\subsection{Overall Test Performance}
+
+The overall test comparison is imported directly
+from \texttt{experiments\_comparison.csv}.
+This file contains the results for the three
+experimental conditions: Original, Fixed Gamma,
+and Zero-DCE++.
+
+\ImportCSVTable
+{tables/experiments_comparison.csv}
+{Overall Test Detection Performance}
+{tab:overall}
+
+The original images achieve the highest recall
+(0.6965), mAP@0.5 (0.7737), and mAP@0.5:0.95
+(0.5171). Fixed Gamma correction achieves
+the highest precision (0.7900).
+
+Zero-DCE++ obtains a precision of 0.7675,
+a recall of 0.6844, an mAP@0.5 of 0.7700,
+and an mAP@0.5:0.95 of 0.5165.
+
+These results indicate that neither enhancement
+method provides a consistent improvement over
+the original images across all detection metrics.
+The original images remain the strongest
+overall condition in terms of recall and mAP,
+while Gamma correction provides the highest
+precision.
+
+%------------------------------------------------
+% 5.2 mAP by brightness
+%------------------------------------------------
+\subsection{mAP Across Brightness Groups}
+
+To investigate the effect of illumination,
+the test performance is analyzed separately
+for low-, medium-, and high-brightness images.
+
+Figure~\ref{fig:map50brightness} presents
+mAP@0.5 across the three groups.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]
+{figure_map50_brightness.png}
+\caption{mAP@0.5 across low-, medium-, and
+high-brightness groups.}
+\label{fig:map50brightness}
+\end{figure}
+
+The numerical mAP@0.5 results are imported
+directly from the corresponding CSV file.
+
+\ImportCSVTable
+{tables/table_map50_by_brightness.csv}
+{mAP@0.5 Across Brightness Groups}
+{tab:brightnessmap}
+
+For the low-brightness group, Zero-DCE++
+achieves the highest mAP@0.5 of 0.7693,
+slightly above the original condition (0.7691).
+The difference is only 0.0002.
+
+For medium-brightness images, Fixed Gamma
+achieves the highest mAP@0.5 of 0.7740.
+For high-brightness images, the original
+condition achieves the highest mAP@0.5
+of 0.7902.
+
+These findings indicate that the effect of
+enhancement varies with illumination. However,
+the small differences should not be interpreted
+as substantial improvements.
+
+%------------------------------------------------
+% 5.3 Recall by brightness
+%------------------------------------------------
+\subsection{Recall Across Brightness Groups}
+
+Recall is examined separately for the three
+brightness groups. Figure~\ref{fig:recallbrightness}
+illustrates the recall comparison.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]
+{figure_recall_brightness.png}
+\caption{Recall across brightness groups for
+the three input conditions.}
+\label{fig:recallbrightness}
+\end{figure}
+
+The numerical recall results are loaded
+directly from \texttt{table\_recall\_by\_brightness.csv}.
+
+\ImportCSVTable
+{tables/table_recall_by_brightness.csv}
+{Recall Across Brightness Groups}
+{tab:brightnessrecall}
+
+The original images achieve the highest
+recall in the low-brightness group (0.7085).
+Zero-DCE++ achieves the highest recall in
+the medium-brightness group (0.7024), while
+Fixed Gamma obtains the highest recall in
+the high-brightness group (0.7277).
+
+This variation suggests that the response
+of the detector to image enhancement is
+not uniform across illumination conditions.
+Increasing image brightness does not
+necessarily guarantee that more objects
+will be detected.
+
+%------------------------------------------------
+% 5.4 Category-level analysis
+%------------------------------------------------
+\subsection{Category-Level Detection Performance}
+
+The effect of enhancement may also vary
+between object categories. Some categories
+may contain distinctive visual features,
+whereas others may be more difficult to
+detect because of their appearance, scale,
+or background.
+
+Figure~\ref{fig:categoryheatmap} presents
+the category-level recall results across
+the experimental conditions and brightness
+groups.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]
+{figure_category_recall_heatmap.png}
+\caption{Category-level recall across
+brightness groups and input conditions.}
+\label{fig:categoryheatmap}
+\end{figure}
+
+The heatmap provides a class-level view
+of detection recall. It complements the
+overall evaluation by showing that the
+effect of enhancement is not necessarily
+the same for every object category.
+
+This analysis is important because an
+overall metric may hide differences between
+individual classes. Therefore, category-level
+results should be considered alongside
+overall detection performance.
+
+%------------------------------------------------
+% 5.5 Confusion matrix
+%------------------------------------------------
+\subsection{Confusion Matrix Analysis}
+
+Confusion matrices provide additional
+information about correct classifications,
+misclassifications, and background-related
+errors.
+
+The confusion matrix results for the three
+experimental conditions are imported directly
+from their corresponding CSV files.
+
+\ImportCSVTable
+{tables/Baseline1_Test_confusion_matrix.csv}
+{Confusion Matrix Results for Original Images}
+{tab:confusionoriginal}
+
+\ImportCSVTable
+{tables/Baseline2_Gamma_Test_confusion_matrix.csv}
+{Confusion Matrix Results for Fixed Gamma}
+{tab:confusiongamma}
+
+\ImportCSVTable
+{tables/ZeroDCEPP_Test_confusion_matrix.csv}
+{Confusion Matrix Results for Zero-DCE++}
+{tab:confusionzerodce}
+
+The class-level results show differences
+in detection performance across the
+12 categories. For the Zero-DCE++ test
+experiment, Bus, Car, and People obtain
+relatively high mAP@0.5 values, whereas
+Table, Bottle, and Boat obtain lower values.
+
+The confusion matrices complement these
+metrics by illustrating the distribution
+of correct detections and errors across
+classes. They also help identify categories
+that may require further investigation.
+
+%------------------------------------------------
+% 5.6 False positives
+%------------------------------------------------
+\subsection{False Positive Analysis}
+
+False positives are incorrect object
+detections and are important when evaluating
+the reliability of a detector.
+
+Figure~\ref{fig:falsepositive} presents
+the false-positive results across brightness
+groups.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]
+{figure_false_positives_brightness.png}
+\caption{False-positive results across
+brightness groups and input conditions.}
+\label{fig:falsepositive}
+\end{figure}
+
+The numerical results are imported directly
+from the false-positive CSV file.
+
+\ImportCSVTable
+{tables/table_false_positives_by_brightness.csv}
+{False Positives Across Brightness Groups}
+{tab:falsepositive}
+
+The exported brightness-stratified summary
+reports zero false positives for all methods
+and brightness groups. However, the confusion
+matrices contain background-related entries.
+Therefore, these zero values should be
+interpreted with caution until the false-positive
+counting procedure and confusion-matrix
+orientation are verified.
+
+For this reason, the reported zero values
+are not considered evidence that any of
+the three conditions eliminates incorrect
+detections.
+
+%------------------------------------------------
+% 5.7 Gamma ablation
+%------------------------------------------------
+\subsection{Gamma Enhancement Strength}
+
+An additional validation experiment
+investigates the effect of different
+Gamma values. The evaluated settings
+are 0.5, 0.7, and 0.9, together with
+the original condition.
+
+The validation results are imported
+directly from \texttt{table\_enhancement\_strength.csv}.
+
+\ImportCSVTable
+{tables/table_enhancement_strength.csv}
+{Gamma Enhancement Strength Ablation on Validation Data}
+{tab:gammaablation}
+
+Figure~\ref{fig:enhancementstrength}
+illustrates the effect of enhancement
+strength on the detection results.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]
+{figure_enhancement_strength.png}
+\caption{Detection performance for different
+Gamma enhancement strengths on validation data.}
+\label{fig:enhancementstrength}
+\end{figure}
+
+The validation experiment provides
+additional information about the sensitivity
+of detection performance to the Gamma
+parameter. The results should be interpreted
+separately from the main test comparison,
+because this experiment uses validation
+data rather than the main test evaluation.
+
+%------------------------------------------------
+% 5.8 Discussion
+%------------------------------------------------
+\subsection{Discussion}
+
+The experimental results show that neither
+fixed Gamma correction nor Zero-DCE++
+provides a consistent improvement over
+the original images across all detection
+metrics.
+
+The original images achieve the highest
+overall recall and mAP values, indicating
+that the detector can extract useful
+features from the original ExDark images
+without additional enhancement. Fixed
+Gamma achieves the highest precision,
+but this is accompanied by lower recall.
+Zero-DCE++ provides competitive results,
+although it does not surpass the original
+condition in overall mAP.
+
+The brightness-based analysis reveals
+that the effect of enhancement depends
+on illumination. Zero-DCE++ obtains a
+slightly higher mAP@0.5 in the low-brightness
+group, while Fixed Gamma performs best
+in medium-brightness mAP@0.5. The original
+images achieve the highest mAP@0.5 in
+the high-brightness group.
+
+The category-level heatmap further
+demonstrates that enhancement may affect
+object classes differently. This suggests
+that a method that is useful for one
+category or illumination group may not
+provide the same benefit for another.
+
+Overall, the findings support the importance
+of evaluating image enhancement according
+to its effect on the downstream detection
+task. Visual brightness improvement alone
+is not sufficient to establish the
+effectiveness of an enhancement method.
+
+%------------------------------------------------
+% 5.9 Limitations
+%------------------------------------------------
+\subsection{Limitations}
+
+This study has several limitations.
+First, the experiments are conducted
+on a single dataset, ExDark, and the
+findings may not generalize to all
+low-light imaging conditions.
+
+Second, the comparison uses one object
+detection architecture, YOLO26s. Other
+detectors may respond differently to
+the same enhanced images.
+
+Third, the study uses a fixed Gamma
+parameter and a pretrained Zero-DCE++
+model. Different enhancement settings
+or model configurations may produce
+different results.
+
+Finally, the false-positive summary
+requires further verification against
+the confusion-matrix outputs. Repeated
+runs and statistical significance
+analysis would also strengthen the
+reliability of the comparison.
+
+%================================================
+% 6. Conclusion
+%================================================
+\section{Conclusion}
+
+This study investigated the effect of
+low-light image enhancement on object
+detection performance using the ExDark
+dataset and the YOLO26s detector. Three
+input conditions were compared: original
+images, fixed Gamma correction with
+$\gamma=0.7$, and Zero-DCE++ enhancement.
+
+The results answer the research question
+by showing that enhancement does not
+necessarily improve downstream object
+detection. The original images achieved
+the highest overall recall (0.6965),
+mAP@0.5 (0.7737), and mAP@0.5:0.95
+(0.5171). Fixed Gamma achieved the
+highest precision (0.7900), while
+Zero-DCE++ produced competitive but
+not superior overall results.
+
+The main contribution of this work is
+a controlled task-oriented comparison
+of a traditional enhancement method
+and a deep learning-based enhancement
+method under the same detection
+framework. The brightness-based and
+category-level analyses also showed
+that the effect of enhancement varies
+according to illumination and object
+category.
+
+The study is limited by the use of
+one dataset and one detector, and
+the false-positive summary requires
+further verification. Future work
+may investigate additional datasets
+and detection architectures, perform
+repeated experiments, and explore
+task-aware enhancement models that
+optimize image processing directly
+for downstream detection performance.
+
+%================================================
+% References
+%================================================
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\balance
+\end{document}

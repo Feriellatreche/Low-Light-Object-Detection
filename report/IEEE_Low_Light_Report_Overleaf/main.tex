@@ -1,0 +1,183 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+
+\begin{document}
+
+\title{Task-Aware Low-Light Image Enhancement for Robust Object Detection}
+
+\author{
+\IEEEauthorblockN{Latreche Feriel}
+\IEEEauthorblockA{
+Artificial Intelligence and Data Science\\
+Group 1\\
+El Oued University
+}
+}
+
+\maketitle
+
+\begin{abstract}
+This paper investigates whether illumination-adaptive image enhancement
+improves object detection in low-light scenes more reliably than a fixed
+enhancement strategy. Experiments are conducted on the ExDark dataset using
+YOLO26s. The comparison considers the original images, fixed Gamma 0.7
+enhancement, and adaptive Gamma enhancement. The test set contains 729 images,
+which are also examined across low-, medium-, and high-brightness groups.
+The results show that fixed Gamma 0.7 obtains the highest overall mAP@0.5
+among the three main configurations. The findings indicate that enhancement
+benefits should be evaluated through downstream detection performance rather
+than visual appearance alone.
+\end{abstract}
+
+\begin{IEEEkeywords}
+low-light image enhancement, object detection, ExDark, YOLO26s,
+gamma correction, illumination adaptation
+\end{IEEEkeywords}
+
+\section{Introduction}
+% Explain the low-light object-detection problem, its practical importance,
+% and the objective of comparing fixed and illumination-adaptive enhancement.
+
+\section{Related Work}
+% Add verified studies on low-light enhancement and low-light object detection.
+
+\subsection{Research Gap}
+% State the precise gap supported by the reviewed literature.
+% Do not claim that no prior work exists unless the literature review supports it.
+
+\section{Dataset and Methodology}
+\subsection{Dataset}
+The experiments use the ExDark dataset, containing 7,363 images with
+annotations across 12 object classes. The data split consists of 5,154
+training images, 1,480 validation images, and 729 test images.
+
+\subsection{Brightness Groups}
+The test images are divided into three brightness groups using the following
+thresholds: Low for brightness values below 30, Medium for values from 30
+to below 60, and High for values of 60 or above. The test distribution is
+298 Low, 317 Medium, and 114 High images.
+
+\subsection{Enhancement Strategies}
+% Describe the exact implementation of fixed Gamma 0.7 and adaptive Gamma.
+% Insert the actual adaptive-gamma rule and parameters from the notebook.
+% Do not leave this subsection incomplete in the submitted paper.
+
+\subsection{Object Detector}
+The object detector is YOLO26s. Report the exact training configuration,
+pretrained-weight choice, image size, epochs, batch size, and other settings
+from the experiment notebook.
+
+\section{Experimental Setup}
+% Describe the software and hardware environment, evaluation protocol,
+% confidence/IoU settings, and how the test set was kept separate.
+The reported experiments were run with Ultralytics 8.4.216,
+Python 3.13.16, PyTorch 2.14.1+cu130, and an NVIDIA Tesla T4 GPU.
+
+\section{Results and Discussion}
+\subsection{Main Comparison}
+Table~\ref{tab:main-results} summarizes the main test results.
+
+\begin{table}[htbp]
+\caption{Main Test-Set Comparison}
+\label{tab:main-results}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+Method & Precision & Recall & mAP@0.5 & mAP@0.5:0.95 \\
+\midrule
+Original & 0.8099 & 0.6799 & 0.7693 & 0.5114 \\
+Fixed Gamma 0.7 & 0.8072 & 0.7059 & 0.7858 & 0.5262 \\
+Adaptive Gamma & 0.7746 & 0.6992 & 0.7612 & 0.5044 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In the main comparison, fixed Gamma 0.7 achieves the highest mAP@0.5
+(0.7858) and mAP@0.5:0.95 (0.5262). It also has the highest recall
+(0.7059) among the three configurations. Adaptive Gamma does not outperform
+the original configuration on the reported overall mAP metrics.
+
+\subsection{Brightness-Stratified Evaluation}
+% Discuss the brightness-strata metrics using the CSV files in report/tables.
+% Insert exact values and sample counts; do not estimate values from plots.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/figure_map50_brightness.png}
+\caption{mAP@0.5 across brightness groups.}
+\label{fig:map-brightness}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/figure_recall_brightness.png}
+\caption{Recall across brightness groups.}
+\label{fig:recall-brightness}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/figure_false_positives_brightness.png}
+\caption{False positives across brightness groups.}
+\label{fig:false-positives}
+\end{figure}
+
+\subsection{Enhancement-Strength Ablation}
+The separate gamma-strength ablation compares the original images with
+Gamma 0.5, Gamma 0.7, and Gamma 0.9. These results are reported separately
+from the main comparison because the Gamma 0.7 values belong to a distinct
+experiment record.
+
+\begin{table}[htbp]
+\caption{Separate Gamma-Strength Ablation}
+\label{tab:gamma-ablation}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+Method & Precision & Recall & mAP@0.5 & mAP@0.5:0.95 \\
+\midrule
+Original & 0.8099 & 0.6799 & 0.7693 & 0.5114 \\
+Gamma 0.5 & 0.7873 & 0.6451 & 0.7465 & 0.4940 \\
+Gamma 0.7 & 0.7715 & 0.6953 & 0.7675 & 0.5083 \\
+Gamma 0.9 & 0.7979 & 0.6880 & 0.7725 & 0.5118 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/figure_enhancement_strength.png}
+\caption{Detection performance under different gamma strengths.}
+\label{fig:gamma-strength}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/figure_category_recall_heatmap.png}
+\caption{Per-category recall comparison.}
+\label{fig:category-recall}
+\end{figure}
+
+\subsection{Discussion}
+% Interpret the results, including class-level and brightness-level behavior.
+% Discuss limitations and avoid causal claims not supported by the experiments.
+
+\section{Conclusion}
+This study compares fixed and illumination-adaptive enhancement strategies
+for object detection in low-light images. In the main test-set comparison,
+fixed Gamma 0.7 provides the strongest overall detection metrics among the
+evaluated configurations. The adaptive strategy does not improve the overall
+metrics in this experiment. Future work should examine alternative adaptive
+rules, additional detectors, and broader evaluation settings.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

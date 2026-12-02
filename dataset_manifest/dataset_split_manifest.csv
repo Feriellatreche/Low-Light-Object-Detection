@@ -1,0 +1,5 @@
+Split,Images,Labels
+Train,5154,5154
+Validation,1480,1480
+Test,729,729
+Total,7363,7363

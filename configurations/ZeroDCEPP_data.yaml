@@ -1,0 +1,18 @@
+path: /content/ExDark_YOLO_Split_ZeroDCEPP
+train: images/train
+val: images/val
+test: images/test
+nc: 12
+names:
+- Bicycle
+- Boat
+- Bottle
+- Bus
+- Car
+- Cat
+- Chair
+- Cup
+- Dog
+- Motorbike
+- People
+- Table
